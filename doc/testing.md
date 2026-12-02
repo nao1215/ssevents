@@ -31,7 +31,11 @@
 
 ## Chunk parity
 
-`test/ssevents/parity_test.gleam` feeds a corpus of encoded streams to the incremental decoder in chunks of many sizes and at every split position, with LF, CRLF and a leading BOM, and requires the same items as the one-shot decoder. `test/ssevents/encode_determinism_test.gleam` checks that the encoded text does not depend on the order of the builder calls.
+`test/ssevents/parity_test.gleam` feeds a corpus of encoded streams to the incremental decoder in chunks of many sizes and at every split position, with LF, CRLF and a leading BOM, and requires the same items as the one-shot decoder. `test/ssevents/decoder_test.gleam` does the same for a chat-completion style stream of keep-alive comments, JSON `data` with multi-byte text and a `[DONE]` event, split at every byte and with LF, CRLF and CR. `test/ssevents/encode_determinism_test.gleam` checks that the encoded text does not depend on the order of the builder calls.
+
+## Public API
+
+`test/public_api.txt` lists every public module with its types, constructors, constants and function signatures, written by `scripts/public_api.py` from `gleam export package-interface`. `just public-api-check` runs in CI and fails when the API no longer matches the file, so a removed function, a changed signature or a new constructor of a public type shows up in review. After an intended change, run `just public-api-update` and commit the file.
 
 ## Differential testing
 

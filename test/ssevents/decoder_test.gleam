@@ -1,6 +1,7 @@
 import gleam/bit_array
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/string
 import gleeunit/should
 import ssevents.{
   CommentItem, EventItem, EventTooLarge, LineTooLong, ReconnectItem,
@@ -556,4 +557,90 @@ pub fn push_reads_an_lf_after_a_cr_that_ended_an_earlier_chunk_test() {
   let assert Ok(#(state, [])) = ssevents.push(state, <<"data: b\n":utf8>>)
   let assert Ok(#(_, items)) = ssevents.push(state, <<"\n":utf8>>)
   assert items == [EventItem(ssevents.new("a\nb"))]
+}
+
+/// A chat-completion style stream: a keep-alive comment, JSON `data`
+/// events with multi-byte text, and a `[DONE]` sentinel.
+const chat_stream =
+  ": PROCESSING\n\n: PROCESSING\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"こん\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"にちは\"}}]}\n\n: PROCESSING\n\ndata: [DONE]\n\n"
+
+/// Push `wire` as two chunks split at byte `at`, then finish.
+fn push_split(wire: BitArray, at: Int) -> List(ssevents.Item) {
+  let size = bit_array.byte_size(wire)
+  let assert Ok(head) = bit_array.slice(wire, at: 0, take: at)
+  let assert Ok(tail) = bit_array.slice(wire, at: at, take: size - at)
+  let state = ssevents.new_decoder(ssevents.default_limits)
+  let assert Ok(#(state, first)) = ssevents.push(state, head)
+  let assert Ok(#(state, second)) = ssevents.push(state, tail)
+  list.flatten([first, second, ssevents.finish(state)])
+}
+
+fn push_bytes(wire: BitArray) -> List(ssevents.Item) {
+  let size = bit_array.byte_size(wire)
+  let #(state, items) =
+    upto(0, size - 1)
+    |> list.fold(
+      #(ssevents.new_decoder(ssevents.default_limits), []),
+      fn(acc, i) {
+        let #(state, items) = acc
+        let assert Ok(byte) = bit_array.slice(wire, at: i, take: 1)
+        let assert Ok(#(state, new)) = ssevents.push(state, byte)
+        #(state, list.append(items, new))
+      },
+    )
+  list.append(items, ssevents.finish(state))
+}
+
+/// The integers from `from` to `to`, both included.
+fn upto(from: Int, to: Int) -> List(Int) {
+  case from > to {
+    True -> []
+    False -> [from, ..upto(from + 1, to)]
+  }
+}
+
+fn assert_split_anywhere_matches_whole(text: String) -> Nil {
+  let wire = <<text:utf8>>
+  let assert Ok(whole) = ssevents.decode(wire, ssevents.default_limits)
+  upto(0, bit_array.byte_size(wire))
+  |> list.each(fn(at) { push_split(wire, at) |> should.equal(whole) })
+  push_bytes(wire) |> should.equal(whole)
+}
+
+pub fn chat_stream_decodes_to_comments_and_events_test() {
+  let assert Ok(items) =
+    ssevents.decode(<<chat_stream:utf8>>, ssevents.default_limits)
+  items
+  |> list.map(fn(item) {
+    case item {
+      CommentItem(comment) -> ": " <> ssevents.comment_text(comment)
+      EventItem(event) -> ssevents.data_of(event)
+      ReconnectItem(..) -> "reconnect"
+    }
+  })
+  |> should.equal([
+    ": PROCESSING",
+    ": PROCESSING",
+    "{\"choices\":[{\"delta\":{\"content\":\"こん\"}}]}",
+    "{\"choices\":[{\"delta\":{\"content\":\"にちは\"}}]}",
+    ": PROCESSING",
+    "[DONE]",
+  ])
+}
+
+pub fn chat_stream_split_anywhere_matches_whole_test() {
+  assert_split_anywhere_matches_whole(chat_stream)
+}
+
+pub fn chat_stream_with_crlf_split_anywhere_matches_whole_test() {
+  // A split between CR and LF must not end a line twice.
+  chat_stream
+  |> string.replace("\n", "\r\n")
+  |> assert_split_anywhere_matches_whole
+}
+
+pub fn chat_stream_with_cr_split_anywhere_matches_whole_test() {
+  chat_stream
+  |> string.replace("\n", "\r")
+  |> assert_split_anywhere_matches_whole
 }

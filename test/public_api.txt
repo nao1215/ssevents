@@ -1,0 +1,40 @@
+// Public API of ssevents, from `gleam export package-interface`.
+// Regenerate with `python3 scripts/public_api.py update` and review the diff:
+// a removed or changed line breaks callers, and so does a new constructor.
+
+module ssevents
+  type Comment
+  type DecodeState
+  type Event
+  type Item
+    EventItem(Event)
+    CommentItem(Comment)
+    ReconnectItem(id: gleam/option.Option(String), retry: gleam/option.Option(Int))
+  type Limits
+    Limits(max_line_bytes: Int, max_event_bytes: Int, max_data_lines: Int, max_retry_value: Int)
+  type ReconnectState
+    ReconnectState(last_event_id: gleam/option.Option(String), retry: gleam/option.Option(Int))
+  type SseError
+    LineTooLong(limit: Int)
+    EventTooLarge(limit: Int)
+    TooManyDataLines(limit: Int)
+  const default_limits: Limits
+  fn comment(String) -> Result(Item, Nil)
+  fn comment_text(Comment) -> String
+  fn content_type() -> String
+  fn data_of(Event) -> String
+  fn decode(BitArray, Limits) -> Result(List(Item), SseError)
+  fn encode(Event) -> String
+  fn encode_items(List(Item)) -> String
+  fn error_to_string(SseError) -> String
+  fn finish(DecodeState) -> List(Item)
+  fn id(Event, String) -> Result(Event, Nil)
+  fn id_of(Event) -> gleam/option.Option(String)
+  fn name_of(Event) -> gleam/option.Option(String)
+  fn named(String, String) -> Result(Event, Nil)
+  fn new(String) -> Event
+  fn new_decoder(Limits) -> DecodeState
+  fn push(DecodeState, BitArray) -> Result(#(DecodeState, List(Item)), SseError)
+  fn retry(Event, Int) -> Event
+  fn retry_of(Event) -> gleam/option.Option(Int)
+  fn update_reconnect(ReconnectState, Item) -> ReconnectState
