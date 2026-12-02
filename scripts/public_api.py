@@ -73,19 +73,10 @@ def generics(count):
 
 
 def marks(item):
-    out = []
-    if item.get("deprecation"):
-        out.append("deprecated")
-    impl = item.get("implementations")
-    if impl:
-        erl, js = impl["can-run-on-erlang"], impl["can-run-on-javascript"]
-        if erl and not js:
-            out.append("erlang only")
-        elif js and not erl:
-            out.append("javascript only")
-        elif not erl and not js:
-            out.append("no target")
-    return "  [" + ", ".join(out) + "]" if out else ""
+    # The compiler's per-target `implementations` flags are left out: they
+    # are inferred, and a newer compiler can flip them without any change
+    # to the package.
+    return "  [deprecated]" if item.get("deprecation") else ""
 
 
 def render_module(name, m):
