@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- The README and the `Limits` doc say how to read a stream from an LLM API, which puts a JSON object on each `data` line and can send lines over the default 8192 bytes: raise `max_line_bytes`, and `max_event_bytes` with it.
+
 ## [0.19.0] - 2026-12-02
 
 ### Fixed

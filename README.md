@@ -97,6 +97,17 @@ pub fn read_body(chunks: List(BitArray)) {
 }
 ```
 
+LLM APIs such as OpenAI-compatible chat completions send each chunk as one JSON object on one `data` line, and the provider decides how long it is. A chunk with a whole tool call's arguments or a long piece of text can pass 8192 bytes, and `push` then returns `Error(LineTooLong(8192))`. To read such a stream, raise `max_line_bytes`, and `max_event_bytes` with it, because a line counts towards its event:
+
+```gleam
+let limits =
+  ssevents.Limits(
+    ..ssevents.default_limits,
+    max_line_bytes: 1_048_576,
+    max_event_bytes: 1_048_576,
+  )
+```
+
 `update_reconnect` folds the items into a `ReconnectState` that holds the `id` to send back in `Last-Event-ID` and the last `retry`. A block with an `id` or a `retry` but no `data` comes out of the decoder as a `ReconnectItem`, so those reach the state too. [`examples/`](https://github.com/nao1215/ssevents/tree/main/examples) also shows the chunks a server writes, the response headers an SSE endpoint needs, and a browser client.
 
 The API reference is on [HexDocs](https://hexdocs.pm/ssevents/).
