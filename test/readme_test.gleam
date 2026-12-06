@@ -3,6 +3,7 @@
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
+import gleam/string
 import gleeunit/should
 import ssevents.{
   EventItem, EventTooLarge, LineTooLong, ReconnectItem, ReconnectState,
@@ -34,6 +35,28 @@ pub fn readme_read_body_test() {
   let line = <<"data: ":utf8, 0:size(48_000), "\n":utf8>>
   read_body([line, line, line])
   |> should.equal(Error(EventTooLarge(16_384)))
+}
+
+// The limits for LLM streams from the README.
+pub fn readme_llm_limits_test() {
+  let limits =
+    ssevents.Limits(
+      ..ssevents.default_limits,
+      max_line_bytes: 1_048_576,
+      max_event_bytes: 1_048_576,
+    )
+  let json = "{\"arguments\":\"" <> string.repeat("x", 20_000) <> "\"}"
+  let chunks = [<<"data: ":utf8>>, <<json:utf8>>, <<"\n\n":utf8>>]
+  let read = fn(limits) {
+    list.try_fold(chunks, #(ssevents.new_decoder(limits), []), fn(acc, chunk) {
+      let #(decoder, items) = acc
+      use #(decoder, new) <- result.map(ssevents.push(decoder, chunk))
+      #(decoder, list.append(items, new))
+    })
+    |> result.map(fn(acc) { acc.1 })
+  }
+  read(ssevents.default_limits) |> should.equal(Error(LineTooLong(8192)))
+  read(limits) |> should.equal(Ok([EventItem(ssevents.new(json))]))
 }
 
 pub fn readme_quick_start_test() {

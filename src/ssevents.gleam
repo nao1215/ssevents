@@ -360,6 +360,11 @@ fn field_line(field: String, value: String) -> String {
 /// ssevents.Limits(..ssevents.default_limits, max_event_bytes: 200_000)
 /// ```
 ///
+/// A peer that puts a large JSON object on each `data` line, as LLM APIs
+/// do, can send lines longer than the default 8192 bytes. Raise
+/// `max_line_bytes` for it, and `max_event_bytes` too, since each line
+/// counts towards its event.
+///
 pub type Limits {
   Limits(
     /// The longest line in bytes, not counting its line ending.
