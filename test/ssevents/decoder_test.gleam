@@ -186,6 +186,23 @@ pub fn incremental_push_handles_crlf_split_across_chunks_test() {
   items3 |> should.equal([])
 }
 
+pub fn incremental_push_preserves_lone_lf_after_split_crlf_test() {
+  let state = ssevents.new_decoder(ssevents.default_limits)
+  let assert Ok(#(state, items)) =
+    ssevents.push(state, <<"data: hello\r":utf8>>)
+  items |> should.equal([])
+
+  // This LF completes the CRLF; it must not dispatch the event.
+  let assert Ok(#(state, items)) = ssevents.push(state, <<10>>)
+  items |> should.equal([])
+
+  // Only the previous LF belongs to the CRLF. This standalone LF
+  // is the blank line that dispatches the event in a later chunk.
+  let assert Ok(#(state, items)) = ssevents.push(state, <<10>>)
+  items |> should.equal([EventItem(ssevents.new("hello"))])
+  ssevents.finish(state) |> should.equal([])
+}
+
 pub fn incremental_push_handles_crlf_with_one_byte_chunks_test() {
   let chunks =
     <<"data: hello\r\ndata: world\r\n\r\n":utf8>>
