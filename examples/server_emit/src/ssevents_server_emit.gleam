@@ -8,12 +8,12 @@
 //// The HTTP headers are described in `examples/README.md` and printed
 //// by the program.
 
+import gleam/bit_array
 import gleam/int
 import gleam/io
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
-import gleam/string
 import ssevents.{EventItem, ReconnectItem}
 
 pub fn main() {
@@ -29,7 +29,9 @@ pub fn main() {
   list.each(chunks, fn(chunk) { io.println("--- chunk ---\n" <> chunk) })
 
   let total =
-    list.fold(chunks, 0, fn(acc, chunk) { acc + string.byte_size(chunk) })
+    list.fold(chunks, 0, fn(acc, chunk) {
+      acc + bit_array.byte_size(bit_array.from_string(chunk))
+    })
   io.println(
     "\n# Total: "
     <> int.to_string(list.length(chunks))

@@ -126,7 +126,7 @@ fn needs(wire: BitArray) -> #(Int, Int, Int) {
     |> string.split("\n")
   let longest =
     list.fold(lines, 1, fn(acc, l) {
-      let size = string.byte_size(l)
+      let size = bit_array.byte_size(bit_array.from_string(l))
       case size > acc {
         True -> size
         False -> acc
