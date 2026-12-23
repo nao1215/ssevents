@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-23
+
 ### Fixed
 
 - `decode` and `push` crashed on JavaScript with a `RangeError` when one chunk held many lines, from about 2,000 blank lines or 1,000 short events with `default_limits`. They now read a chunk with any number of lines, as they already did on Erlang.
