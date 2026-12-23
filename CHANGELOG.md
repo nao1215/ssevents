@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `decode` and `push` crashed on JavaScript with a `RangeError` when one chunk held many lines, from about 2,000 blank lines or 1,000 short events with `default_limits`. They now read a chunk with any number of lines, as they already did on Erlang.
+
 ### Documentation
 
 - The README and the `Limits` doc say how to read a stream from an LLM API, which puts a JSON object on each `data` line and can send lines over the default 8192 bytes: raise `max_line_bytes`, and `max_event_bytes` with it.
