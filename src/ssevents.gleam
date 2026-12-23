@@ -571,13 +571,13 @@ fn read_lines(
             ending == 1
             && rest == <<>>
             && bit_array.slice(state.buffer, length, 1) == Ok(<<13>>)
-          use #(state, item) <- result.try(read_line(
-            DecodeState(..state, buffer: rest, scanned: 0, skip_lf:),
-            line,
-          ))
-          case item {
-            Some(item) -> read_lines(state, [item, ..items])
-            None -> read_lines(state, items)
+          let state = DecodeState(..state, buffer: rest, scanned: 0, skip_lf:)
+          // `use` would put the self calls in a callback, where they are not
+          // tail calls on JavaScript and many lines overflow its stack.
+          case read_line(state, line) {
+            Ok(#(state, Some(item))) -> read_lines(state, [item, ..items])
+            Ok(#(state, None)) -> read_lines(state, items)
+            Error(error) -> Error(error)
           }
         }
       }
